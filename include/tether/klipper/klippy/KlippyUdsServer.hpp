@@ -18,7 +18,6 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -139,6 +138,9 @@ private:
     std::thread eventThread_;
 
     mutable std::recursive_mutex transportMutex_;
+    /**@brief Serializes subscriptionRefreshTick (event loop + manual
+     * refreshSubscriptions calls may run on different threads). */
+    std::mutex subscriptionTickMutex_;
 
     // Connections
     std::vector<std::unique_ptr<UdsConnection>> connections_;
@@ -146,7 +148,8 @@ private:
 
     // UDS-specific subscriptions
     std::vector<Subscription> subscriptions_;
-    std::set<UdsConnection*> gcodeSubscribers_;
+    /**@brief gcode/subscribe_output clients -> response_template. */
+    std::map<UdsConnection*, JsonValue> gcodeSubscribers_;
     std::map<std::string, std::vector<RemoteMethod>> remoteMethods_;
 
     // Subscription refresh timing

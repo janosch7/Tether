@@ -24,7 +24,8 @@ namespace tether::klipper::klippy {
 // ============================================================================
 
 KlippyServer::KlippyServer(UdsServerConfig cfg)
-    : config_(std::move(cfg)) {
+    : config_(std::move(cfg)),
+      serviceBackend_(std::make_shared<DockerServiceBackend>()) {
     // Wire Spoolman URL from config
     if (!config_.spoolmanUrl.empty()) {
         spoolmanUrl_ = config_.spoolmanUrl;
@@ -412,11 +413,16 @@ std::vector<std::string> KlippyServer::listEndpoints() const {
 void KlippyServer::registerObject(std::shared_ptr<PrinterObject> obj) {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     objects_[obj->name()] = std::move(obj);
+    // Native klippy module endpoints track object presence (upstream
+    // registers pause_resume/*, bed_mesh/dump_mesh, query_endstops/status
+    // from the module constructor).
+    syncModuleEndpoints();
 }
 
 void KlippyServer::unregisterObject(const std::string& name) {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     objects_.erase(name);
+    syncModuleEndpoints();
 }
 
 std::vector<std::string> KlippyServer::listObjects() const {
