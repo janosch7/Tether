@@ -57,11 +57,14 @@ jobs:
           gcc \
           libc6-dev \
           libboost-dev \
+          libboost-filesystem-dev \
+          libfmt-dev \
+          rapidjson-dev \
           make \
           ccache \
           lld \
           mold \
-          ninja-build
+          ninja-build \
     
     - name: Cache googletest source
       uses: actions/cache@v6
@@ -189,11 +192,14 @@ jobs:
           gcc \
           libc6-dev \
           libboost-dev \
+          libboost-filesystem-dev \
+          libfmt-dev \
+          rapidjson-dev \
           make \
           ccache \
           lld \
           mold \
-          ninja-build
+          ninja-build \
 
     - name: Cache googletest source
       uses: actions/cache@v6
@@ -321,11 +327,14 @@ jobs:
           gcc \
           libc6-dev \
           libboost-dev \
+          libboost-filesystem-dev \
+          libfmt-dev \
+          rapidjson-dev \
           make \
           ccache \
           lld \
           mold \
-          ninja-build
+          ninja-build \
 
     - name: Show toolchain versions
       run: |
@@ -448,7 +457,12 @@ jobs:
         # upload-artifact/download-artifact does not preserve the executable
         # bit, so the test binaries need to be made executable again.
         chmod -R +x build/bin
-    
+
+    # jinja2cpp links the system fmt on fully-native toolchains, so the
+    # prebuilt test binaries need libfmt.so.* at runtime.
+    - name: Install libfmt runtime
+      run: sudo apt-get update && sudo apt-get install -y libfmt-dev
+
     - name: Run integration tests
       run: .github/scripts/run_ctest.sh build "" -R "integration|ethercat|simulation"
 
@@ -513,8 +527,8 @@ jobs:
     - name: Restore executable permissions
       run: chmod -R +x build/bin
 
-    - name: Install iproute2 (veth setup inside tests)
-      run: sudo apt-get update && sudo apt-get install -y iproute2
+    - name: Install iproute2 (veth setup inside tests) + libfmt runtime
+      run: sudo apt-get update && sudo apt-get install -y iproute2 libfmt-dev
 
     # Every test in this binary probes its capability at runtime and
     # GTEST_SKIP()s cleanly when absent, so the job is green on any
@@ -601,6 +615,11 @@ jobs:
         # bit, so the test binaries need to be made executable again.
         chmod -R +x build/bin
 
+    # jinja2cpp links the system fmt on fully-native toolchains, so the
+    # prebuilt test binaries need libfmt.so.* at runtime.
+    - name: Install libfmt runtime
+      run: sudo apt-get update && sudo apt-get install -y libfmt-dev
+
     - name: Run SVG-generating tests
       run: .github/scripts/run_ctest.sh build "" -R "Blend|G64|ScoringBlend|MotionPlannerArcBlend|VisualSummary"
       env:
@@ -675,7 +694,11 @@ jobs:
           ccache \
           lld \
           mold \
-          ninja-build
+          ninja-build \
+          libboost-dev \
+          libboost-filesystem-dev \
+          libfmt-dev \
+          rapidjson-dev
     
     - name: Restore ccache
       uses: actions/cache@v6
@@ -916,7 +939,11 @@ jobs:
           ccache \
           lld \
           mold \
-          ninja-build
+          ninja-build \
+          libboost-dev \
+          libboost-filesystem-dev \
+          libfmt-dev \
+          rapidjson-dev
     
     - name: Restore ccache
       uses: actions/cache@v6
@@ -1080,6 +1107,11 @@ jobs:
       run: |
         chmod -R +x build/bin
 
+    # jinja2cpp links the system fmt on fully-native toolchains, so the
+    # prebuilt test binaries need libfmt.so.* at runtime.
+    - name: Install libfmt runtime
+      run: sudo apt-get update && sudo apt-get install -y libfmt-dev
+
     - name: Run tests with timing output and analyze
       run: python3 .github/scripts/analyze_test_timing.py
       env:
@@ -1231,6 +1263,9 @@ jobs:
           mold \
           ninja-build \
           libboost-dev \
+          libboost-filesystem-dev \
+          libfmt-dev \
+          rapidjson-dev \
           python3
 
     # compile_commands.json drives clang-tidy; tests/examples off — the
